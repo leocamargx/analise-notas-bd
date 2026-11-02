@@ -2,7 +2,9 @@
 
 Projeto interdisciplinar (Banco de Dados + Estatística) do curso de Ciência da Computação.
 
-Um banco relacional guarda as notas de várias turmas. Consultas SQL calculam as medidas estatísticas, e Python gera os gráficos.
+Um banco relacional guarda as notas de várias turmas. Consultas SQL calculam as medidas estatísticas, e Python monta um relatório interativo e gráficos estáticos.
+
+**Relatório:** abra `docs/index.html` no navegador. Funciona no computador e no celular, em modo claro e escuro.
 
 ## O que o projeto mostra
 - Média, moda, variância e desvio padrão das notas, por turma e do curso inteiro
@@ -35,7 +37,9 @@ erDiagram
 | `codigo/02_dados.sql` | Dados: 3 disciplinas, 7 turmas, 229 matrículas, 458 notas |
 | `codigo/03_consultas.sql` | Consultas estatísticas |
 | `codigo/rodar.py` | Monta o banco SQLite e imprime as consultas |
-| `codigo/graficos.py` | Gera os gráficos em `graficos/` |
+| `codigo/relatorio.py` | Gera o relatório interativo `docs/index.html` |
+| `codigo/relatorio_modelo.html` | Modelo visual do relatório |
+| `codigo/graficos.py` | Gera os gráficos estáticos (PNG) em `graficos/`, para documentos e slides |
 
 As fórmulas estatísticas são escritas com `AVG`, `SUM` e `COUNT`, sem funções prontas. O SQL roda em SQLite e PostgreSQL.
 
@@ -45,8 +49,9 @@ Requer Python 3.10 ou mais novo.
 ```bash
 pip install -r requirements.txt
 cd codigo
-python rodar.py
-python graficos.py
+python rodar.py       # cria o banco e mostra as consultas
+python relatorio.py   # gera docs/index.html
+python graficos.py    # gera os PNGs
 ```
 
 ## Gráficos

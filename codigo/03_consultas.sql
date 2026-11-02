@@ -51,31 +51,33 @@ WITH finais AS (SELECT (p1 + p2) / 2.0 AS x FROM v_p1_p2),
 SELECT m.n,
        ROUND(m.media, 2) AS media,
        ROUND(SUM((f.x - m.media) * (f.x - m.media)) / (m.n - 1), 2) AS variancia,
-       ROUND(SQRT(SUM((f.x - m.media) * (f.x - m.media)) / (m.n - 1)), 2) AS desvio_padrao
+       ROUND(SQRT(SUM((f.x - m.media) * (f.x - m.media)) / (m.n - 1)), 2) AS desvio_padrao,
+       ROUND(100.0 * SUM(CASE WHEN f.x >= 6 THEN 1 ELSE 0 END) / m.n, 1) AS aprovacao_pct
 FROM finais f CROSS JOIN m
 GROUP BY m.n, m.media;
 
 -- name: tabela_frequencia
--- Frequência absoluta, relativa e acumulada da nota final por faixa (curso inteiro)
-WITH finais AS (SELECT (p1 + p2) / 2.0 AS x FROM v_p1_p2),
-faixas AS (
-    SELECT CASE
-             WHEN x < 2 THEN '0 a 2'
-             WHEN x < 4 THEN '2 a 4'
-             WHEN x < 6 THEN '4 a 6'
-             WHEN x < 8 THEN '6 a 8'
-             ELSE            '8 a 10'
-           END AS faixa
-    FROM finais
+-- Frequência absoluta, relativa e acumulada da nota final (curso inteiro)
+-- Classes de 1 ponto, fechadas à esquerda: [0, 1), [1, 2) ... e a última [9, 10] inclui o 10.
+-- A CTE recursiva gera as 10 classes, para que classes vazias apareçam com frequência 0.
+WITH RECURSIVE classes(li) AS (
+    SELECT 0 UNION ALL SELECT li + 1 FROM classes WHERE li < 9
 ),
-freq AS (SELECT faixa, COUNT(*) AS fi FROM faixas GROUP BY faixa)
-SELECT faixa,
+finais AS (SELECT (p1 + p2) / 2.0 AS x FROM v_p1_p2),
+freq AS (
+    SELECT c.li, COUNT(f.x) AS fi
+    FROM classes c
+    LEFT JOIN finais f
+           ON f.x >= c.li AND (f.x < c.li + 1 OR (c.li = 9 AND f.x = 10))
+    GROUP BY c.li
+)
+SELECT li, li + 1 AS ls,
        fi,
-       ROUND(100.0 * fi / SUM(fi) OVER (), 1)               AS fr_pct,
-       SUM(fi) OVER (ORDER BY faixa)                         AS fac,
-       ROUND(100.0 * SUM(fi) OVER (ORDER BY faixa) / SUM(fi) OVER (), 1) AS fac_pct
+       ROUND(100.0 * fi / SUM(fi) OVER (), 1)                            AS fr_pct,
+       SUM(fi) OVER (ORDER BY li)                                         AS fac,
+       ROUND(100.0 * SUM(fi) OVER (ORDER BY li) / SUM(fi) OVER (), 1)    AS fac_pct
 FROM freq
-ORDER BY faixa;
+ORDER BY li;
 
 -- name: comparacao_turmas
 -- Comparação entre turmas da mesma disciplina: média de cada prova e aprovação (nota final >= 6)

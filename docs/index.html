@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise das notas</title>
+<meta name="description" content="Medidas estatísticas, distribuição e comparação das notas por turma.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-cartesian-dist-min@2.35.2/plotly-cartesian.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js@2.35.2/dist/plotly-locale-pt-br.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --pagina: #f9f9f7;
+  --superficie: #fcfcfb;
+  --tinta: #0b0b0b;
+  --tinta-2: #52514e;
+  --tinta-3: #898781;
+  --grade: #e1e0d9;
+  --eixo: #c3c2b7;
+  --borda: rgba(11, 11, 11, 0.10);
+  --turma-a: #2a78d6;
+  --turma-b: #eb6834;
+  --turma-c: #1baf7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --pagina: #0d0d0d;
+    --superficie: #1a1a19;
+    --tinta: #f0efec;
+    --tinta-2: #c3c2b7;
+    --tinta-3: #898781;
+    --grade: #2c2c2a;
+    --eixo: #383835;
+    --borda: rgba(255, 255, 255, 0.10);
+    --turma-a: #3987e5;
+    --turma-b: #d95926;
+    --turma-c: #199e70;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pagina: #0d0d0d;
+  --superficie: #1a1a19;
+  --tinta: #f0efec;
+  --tinta-2: #c3c2b7;
+  --tinta-3: #898781;
+  --grade: #2c2c2a;
+  --eixo: #383835;
+  --borda: rgba(255, 255, 255, 0.10);
+  --turma-a: #3987e5;
+  --turma-b: #d95926;
+  --turma-c: #199e70;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--pagina);
+  color: var(--tinta);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 48px 32px 64px; }
+@media (max-width: 640px) { main { padding: 28px 16px 48px; } }
+
+header { margin-bottom: 40px; }
+.rotulo { margin: 0 0 8px; color: var(--tinta-3); font-size: 13px; }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.sub { margin: 10px 0 0; color: var(--tinta-2); max-width: 62ch; }
+h2 { margin: 0 0 4px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.intro { margin: 0 0 20px; color: var(--tinta-2); max-width: 70ch; }
+section + section { margin-top: 56px; }
+
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+@media (max-width: 640px) { .cartao { padding: 16px 14px; } }
+.cartao h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.cartao .nota { margin: 2px 0 12px; color: var(--tinta-3); font-size: 13px; }
+.grade-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.pilha > * + * { margin-top: 16px; }
+
+.blocos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 16px; }
+@media (max-width: 640px) { .blocos { gap: 10px; } .bloco .valor { font-size: 26px; } }
+.bloco .valor { margin-top: 6px; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.bloco .titulo { color: var(--tinta-2); font-size: 13px; }
+.bloco .nota { margin: 4px 0 0; }
+
+.graf { width: 100%; height: 300px; }
+.graf.alto { height: 380px; }
+.graf.baixo { height: 190px; }
+
+.tabela { overflow-x: auto; margin: 0 -4px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 10px; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--tinta-3); font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--eixo); }
+tbody td { border-bottom: 1px solid var(--grade); font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { color: var(--tinta-2); border-top: 1px solid var(--eixo); font-variant-numeric: tabular-nums; }
+
+.chave { display: inline-flex; align-items: center; gap: 8px; }
+.chave::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--cor); }
+
+.filtro { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filtro button {
+  font: inherit; font-size: 14px; color: var(--tinta-2);
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px;
+  padding: 7px 16px; cursor: pointer;
+}
+.filtro button:hover { color: var(--tinta); border-color: var(--eixo); }
+.filtro button[aria-pressed="true"] { color: var(--pagina); background: var(--tinta); border-color: var(--tinta); }
+.filtro button:focus-visible { outline: 2px solid var(--turma-a); outline-offset: 2px; }
+
+.multiplos { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.multiplos .chave { font-size: 13px; color: var(--tinta-2); }
+
+.metodo { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.metodo p { margin: 6px 0 0; color: var(--tinta-2); font-size: 14px; }
+code { font: 13px ui-monospace, "Cascadia Code", Consolas, monospace; }
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--grade); color: var(--tinta-3); font-size: 13px; }
+a { color: inherit; text-underline-offset: 3px; }
+noscript p { color: var(--tinta-2); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="rotulo">Projeto interdisciplinar · Banco de Dados e Estatística</p>
+    <h1>Análise das notas do curso</h1>
+    <p class="sub">Ciência da Computação, semestre <span id="semestre"></span>. Nota final é a média da P1 e da P2; aprovação a partir de 6. Dados fictícios.</p>
+  </header>
+  <noscript><p>Esta página precisa de JavaScript para desenhar tabelas e gráficos.</p></noscript>
+
+  <section>
+    <h2>Visão geral</h2>
+    <p class="intro">Todas as turmas e disciplinas juntas.</p>
+    <div class="blocos" id="blocos"></div>
+    <div class="grade-2">
+      <div class="cartao">
+        <h3>Histograma das notas finais</h3>
+        <p class="nota">Número de alunos por classe de 1 ponto</p>
+        <div class="graf" id="g-histograma"></div>
+      </div>
+      <div class="cartao">
+        <h3>Tabela de frequência</h3>
+        <p class="nota">Classes fechadas à esquerda; a última inclui o 10</p>
+        <div class="tabela"><table id="t-frequencia"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Comparação entre turmas</h2>
+    <p class="intro">Turmas da mesma disciplina, lado a lado.</p>
+    <div class="filtro" id="filtro" role="group" aria-label="Disciplina"></div>
+    <div class="pilha">
+      <div class="cartao">
+        <h3>Medidas por turma</h3>
+        <p class="nota">Calculadas sobre a nota final</p>
+        <div class="tabela"><table id="t-turmas"></table></div>
+      </div>
+      <div class="grade-2">
+        <div class="cartao">
+          <h3>Boxplot</h3>
+          <p class="nota">Caixa do 1º ao 3º quartil; linha cheia na mediana, tracejada na média; linha cinza na nota 6</p>
+          <div class="graf alto" id="g-boxplot"></div>
+        </div>
+        <div class="cartao">
+          <h3>Dispersão P1 × P2</h3>
+          <p class="nota">Cada ponto é um aluno; r é a correlação de Pearson</p>
+          <div class="graf alto" id="g-dispersao"></div>
+        </div>
+      </div>
+      <div class="cartao">
+        <h3>Histograma por turma</h3>
+        <p class="nota">Mesma escala nos três, para comparar a forma</p>
+        <div class="multiplos" id="g-multiplos"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Como foi feito</h2>
+    <div class="metodo">
+      <div class="cartao"><h3>Banco relacional</h3><p>Oito tabelas: curso, disciplina, turma, professor, aluno, matrícula, avaliação e nota. As provas são linhas, não colunas, então uma P3 entra sem mudar o modelo.</p></div>
+      <div class="cartao"><h3>Estatística em SQL</h3><p>Média, moda, variância amostral, desvio padrão, frequências e correlação calculadas com <code>AVG</code>, <code>SUM</code> e <code>COUNT</code>, sem funções prontas.</p></div>
+      <div class="cartao"><h3>Esta página</h3><p>Gerada por <code>relatorio.py</code> a partir das consultas. Para atualizar, basta rodar o script de novo.</p></div>
+    </div>
+  </section>
+
+  <footer>Gerado em <span id="gerado"></span> · <a href="https://github.com/leocamargx/analise-notas-bd">código no GitHub</a></footer>
+</main>
+
+<script>
+const DADOS = {"semestre": "2026.2", "gerado_em": "02/11/2026", "curso": {"n": 229, "media": 6.07, "variancia": 2.68, "desvio_padrao": 1.64, "aprovacao_pct": 59.4}, "frequencia": [{"li": 0, "ls": 1, "fi": 0, "fr_pct": 0.0, "fac": 0, "fac_pct": 0.0}, {"li": 1, "ls": 2, "fi": 2, "fr_pct": 0.9, "fac": 2, "fac_pct": 0.9}, {"li": 2, "ls": 3, "fi": 1, "fr_pct": 0.4, "fac": 3, "fac_pct": 1.3}, {"li": 3, "ls": 4, "fi": 21, "fr_pct": 9.2, "fac": 24, "fac_pct": 10.5}, {"li": 4, "ls": 5, "fi": 35, "fr_pct": 15.3, "fac": 59, "fac_pct": 25.8}, {"li": 5, "ls": 6, "fi": 34, "fr_pct": 14.8, "fac": 93, "fac_pct": 40.6}, {"li": 6, "ls": 7, "fi": 64, "fr_pct": 27.9, "fac": 157, "fac_pct": 68.6}, {"li": 7, "ls": 8, "fi": 38, "fr_pct": 16.6, "fac": 195, "fac_pct": 85.2}, {"li": 8, "ls": 9, "fi": 28, "fr_pct": 12.2, "fac": 223, "fac_pct": 97.4}, {"li": 9, "ls": 10, "fi": 6, "fr_pct": 2.6, "fac": 229, "fac_pct": 100.0}], "turmas": [{"disciplina": "Algoritmos", "turma": "A", "n": 30, "media": 6.98, "variancia": 1.11, "desvio_padrao": 1.05, "minimo": 4.75, "maximo": 9.5, "aprovacao_pct": 93.3, "media_p1": 6.88, "media_p2": 7.08, "moda": [6.0, 6.25, 6.5], "r": 0.712}, {"disciplina": "Algoritmos", "turma": "B", "n": 37, "media": 5.54, "variancia": 3.44, "desvio_padrao": 1.85, "minimo": 1.75, "maximo": 10.0, "aprovacao_pct": 40.5, "media_p1": 5.47, "media_p2": 5.61, "moda": [7.25], "r": 0.725}, {"disciplina": "Banco de Dados", "turma": "A", "n": 28, "media": 6.71, "variancia": 2.11, "desvio_padrao": 1.45, "minimo": 3.75, "maximo": 9.75, "aprovacao_pct": 71.4, "media_p1": 6.55, "media_p2": 6.86, "moda": [6.25], "r": 0.853}, {"disciplina": "Banco de Dados", "turma": "B", "n": 29, "media": 5.85, "variancia": 2.53, "desvio_padrao": 1.59, "minimo": 3.0, "maximo": 8.75, "aprovacao_pct": 55.2, "media_p1": 5.88, "media_p2": 5.83, "moda": [6.5], "r": 0.66}, {"disciplina": "Banco de Dados", "turma": "C", "n": 32, "media": 4.96, "variancia": 2.78, "desvio_padrao": 1.67, "minimo": 1.0, "maximo": 8.75, "aprovacao_pct": 31.3, "media_p1": 4.78, "media_p2": 5.14, "moda": [3.5, 4.25], "r": 0.8}, {"disciplina": "Estatística", "turma": "A", "n": 37, "media": 6.53, "variancia": 1.72, "desvio_padrao": 1.31, "minimo": 3.75, "maximo": 9.75, "aprovacao_pct": 73.0, "media_p1": 6.43, "media_p2": 6.64, "moda": [6.0, 6.25, 6.5], "r": 0.725}, {"disciplina": "Estatística", "turma": "B", "n": 36, "media": 6.07, "variancia": 2.41, "desvio_padrao": 1.55, "minimo": 3.25, "maximo": 9.0, "aprovacao_pct": 55.6, "media_p1": 6.06, "media_p2": 6.08, "moda": [4.25, 5.75, 6.25, 7.0, 8.25], "r": 0.663}], "alunos": [{"disciplina": "Algoritmos", "turma": "A", "p1": 9, "p2": 8}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "A", "p1": 9, "p2": 8.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 8, "p2": 8}, {"disciplina": "Algoritmos", "turma": "A", "p1": 5.5, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 8}, {"disciplina": "Algoritmos", "turma": "A", "p1": 8, "p2": 9}, {"disciplina": "Algoritmos", "turma": "A", "p1": 10, "p2": 9}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 8}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 5.5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "A", "p1": 8.5, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 5.5, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 8.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 5, "p2": 7}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7, "p2": 8}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 5.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "A", "p1": 7.5, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6, "p2": 6}, {"disciplina": "Algoritmos", "turma": "A", "p1": 4, "p2": 5.5}, {"disciplina": "Algoritmos", "turma": "A", "p1": 6.5, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4, "p2": 6}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "B", "p1": 2.5, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 2.5, "p2": 2.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4.5, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 10, "p2": 10}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7.5, "p2": 7}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4.5, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5, "p2": 6}, {"disciplina": "Algoritmos", "turma": "B", "p1": 3, "p2": 5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 8, "p2": 6}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5, "p2": 2}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4, "p2": 6}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7, "p2": 5.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5.5, "p2": 6.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7.5, "p2": 9.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 3, "p2": 3.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 8, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 6.5, "p2": 8}, {"disciplina": "Algoritmos", "turma": "B", "p1": 1, "p2": 2.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 2, "p2": 4}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5.5, "p2": 5.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7.5, "p2": 8.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 6, "p2": 3.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5.5, "p2": 3}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5, "p2": 4.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5.5, "p2": 5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 8.5, "p2": 9}, {"disciplina": "Algoritmos", "turma": "B", "p1": 7, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 4, "p2": 5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5.5, "p2": 5.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 6.5, "p2": 7.5}, {"disciplina": "Algoritmos", "turma": "B", "p1": 5, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5.5, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 8.5, "p2": 9}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 8, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 10, "p2": 9}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 8, "p2": 8}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7, "p2": 8}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 3.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7.5, "p2": 8}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 4, "p2": 5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7.5, "p2": 8}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7.5, "p2": 8.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 4, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 7.5, "p2": 8.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 9.5, "p2": 10}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6.5, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 3.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 5.5, "p2": 7.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 7.5, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 7, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 3.5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6, "p2": 5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 8.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 7.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6.5, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 7.5, "p2": 8}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 3, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 3.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 5.5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 10, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 4.5, "p2": 5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 9.5, "p2": 7.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 4.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 7, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 1.5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 6.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 9, "p2": 8.5}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 4, "p2": 3}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 4, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "B", "p1": 5, "p2": 7.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 0.5, "p2": 1.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3.5, "p2": 3.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4, "p2": 3}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5.5, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 6, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 6, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3, "p2": 3.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 8, "p2": 9.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5, "p2": 3.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4, "p2": 3}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 8, "p2": 8.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 6.5, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5, "p2": 5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3.5, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 7, "p2": 7}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 4.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 7.5, "p2": 7.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 2, "p2": 5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 5.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 6}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 4.5, "p2": 4}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3, "p2": 3.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3, "p2": 3}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 7, "p2": 6.5}, {"disciplina": "Banco de Dados", "turma": "C", "p1": 3, "p2": 4.5}, {"disciplina": "Estatística", "turma": "A", "p1": 5, "p2": 4.5}, {"disciplina": "Estatística", "turma": "A", "p1": 4, "p2": 4.5}, {"disciplina": "Estatística", "turma": "A", "p1": 8.5, "p2": 9}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 4}, {"disciplina": "Estatística", "turma": "A", "p1": 5, "p2": 6}, {"disciplina": "Estatística", "turma": "A", "p1": 7.5, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 7.5, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 9, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 7.5, "p2": 7.5}, {"disciplina": "Estatística", "turma": "A", "p1": 8, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 8, "p2": 7.5}, {"disciplina": "Estatística", "turma": "A", "p1": 5, "p2": 5.5}, {"disciplina": "Estatística", "turma": "A", "p1": 6.5, "p2": 6}, {"disciplina": "Estatística", "turma": "A", "p1": 6.5, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 6, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 8, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 5, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 10, "p2": 9.5}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 4, "p2": 3.5}, {"disciplina": "Estatística", "turma": "A", "p1": 6, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 7.5, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 7, "p2": 6}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 6.5, "p2": 9}, {"disciplina": "Estatística", "turma": "A", "p1": 8, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 8}, {"disciplina": "Estatística", "turma": "A", "p1": 8, "p2": 6}, {"disciplina": "Estatística", "turma": "A", "p1": 6, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 4, "p2": 5.5}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 6.5}, {"disciplina": "Estatística", "turma": "A", "p1": 5, "p2": 5.5}, {"disciplina": "Estatística", "turma": "A", "p1": 6.5, "p2": 5}, {"disciplina": "Estatística", "turma": "A", "p1": 5.5, "p2": 6}, {"disciplina": "Estatística", "turma": "A", "p1": 7, "p2": 7}, {"disciplina": "Estatística", "turma": "A", "p1": 7, "p2": 6}, {"disciplina": "Estatística", "turma": "B", "p1": 5.5, "p2": 7.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6.5, "p2": 7.5}, {"disciplina": "Estatística", "turma": "B", "p1": 8.5, "p2": 8.5}, {"disciplina": "Estatística", "turma": "B", "p1": 7, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 8.5, "p2": 8}, {"disciplina": "Estatística", "turma": "B", "p1": 6.5, "p2": 8}, {"disciplina": "Estatística", "turma": "B", "p1": 5, "p2": 3.5}, {"disciplina": "Estatística", "turma": "B", "p1": 9.5, "p2": 8.5}, {"disciplina": "Estatística", "turma": "B", "p1": 8, "p2": 8.5}, {"disciplina": "Estatística", "turma": "B", "p1": 3, "p2": 4.5}, {"disciplina": "Estatística", "turma": "B", "p1": 4.5, "p2": 4}, {"disciplina": "Estatística", "turma": "B", "p1": 8, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 4.5, "p2": 3.5}, {"disciplina": "Estatística", "turma": "B", "p1": 5.5, "p2": 5}, {"disciplina": "Estatística", "turma": "B", "p1": 6.5, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 6.5, "p2": 3.5}, {"disciplina": "Estatística", "turma": "B", "p1": 4.5, "p2": 2}, {"disciplina": "Estatística", "turma": "B", "p1": 10, "p2": 6.5}, {"disciplina": "Estatística", "turma": "B", "p1": 4.5, "p2": 3}, {"disciplina": "Estatística", "turma": "B", "p1": 4, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 2.5, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 7.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 6.5}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 7.5, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 4.5, "p2": 4}, {"disciplina": "Estatística", "turma": "B", "p1": 4, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 7.5, "p2": 8.5}, {"disciplina": "Estatística", "turma": "B", "p1": 5.5, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 6, "p2": 6.5}, {"disciplina": "Estatística", "turma": "B", "p1": 7, "p2": 7}, {"disciplina": "Estatística", "turma": "B", "p1": 5.5, "p2": 5.5}, {"disciplina": "Estatística", "turma": "B", "p1": 5.5, "p2": 6.5}]};
+
+const css = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+const corTurma = t => css("--turma-" + t.toLowerCase());
+const num = (v, casas = 2) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const pct = v => num(v, 1) + "%";
+const final = a => (a.p1 + a.p2) / 2;
+const classe = x => Math.min(Math.floor(x), 9);  // mesma regra da tabela de frequência
+
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Monta uma tabela com textContent (sem innerHTML)
+function tabela(el, colunas, linhas, rodape) {
+  el.replaceChildren();
+  const thead = el.createTHead().insertRow();
+  colunas.forEach(c => { const th = document.createElement("th"); th.textContent = c; thead.append(th); });
+  const tbody = el.createTBody();
+  linhas.forEach(l => {
+    const tr = tbody.insertRow();
+    l.forEach(v => { const td = tr.insertCell(); v instanceof Node ? td.append(v) : (td.textContent = v); });
+  });
+  if (rodape) {
+    const tr = el.createTFoot().insertRow();
+    rodape.forEach(v => { tr.insertCell().textContent = v; });
+  }
+}
+
+// Até duas modas aparecem por extenso; mais que isso vira "multimodal", com os valores no title
+function moda(valores) {
+  const texto = valores.map(m => num(m)).join(" · ");
+  if (valores.length <= 2) return texto;
+  const s = document.createElement("span");
+  s.textContent = `multimodal (${valores.length})`;
+  s.title = texto;
+  return s;
+}
+
+function chave(texto, cor) {
+  const s = document.createElement("span");
+  s.className = "chave";
+  s.style.setProperty("--cor", cor);
+  s.textContent = texto;
+  return s;
+}
+
+function layout(extra = {}) {
+  const eixo = {
+    gridcolor: css("--grade"), linecolor: css("--eixo"), zeroline: false, fixedrange: true,
+    tickfont: { color: css("--tinta-3"), size: 12 }, title: { font: { color: css("--tinta-2"), size: 12 } },
+  };
+  return {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: css("--tinta-2"), size: 12 },
+    margin: { l: 48, r: 12, t: 12, b: 44 },
+    dragmode: false, showlegend: false, barcornerradius: 4,
+    hoverlabel: { bgcolor: css("--superficie"), bordercolor: css("--eixo"), font: { color: css("--tinta"), size: 13 } },
+    ...extra,
+    xaxis: { ...eixo, ...extra.xaxis },
+    yaxis: { ...eixo, ...extra.yaxis },
+  };
+}
+const CONFIG = { displayModeBar: false, responsive: true, locale: "pt-BR" };
+
+function linhaAprovacao(eixo = "x") {
+  const vertical = eixo === "x";
+  return {
+    shapes: [{ type: "line", xref: vertical ? "x" : "paper", yref: vertical ? "paper" : "y",
+               x0: vertical ? 6 : 0, x1: vertical ? 6 : 1, y0: vertical ? 0 : 6, y1: vertical ? 1 : 6,
+               line: { color: css("--tinta-3"), width: 1 }, layer: "below" }],
+    annotations: [{ text: "aprovação", showarrow: false, font: { color: css("--tinta-3"), size: 11 },
+                    xref: vertical ? "x" : "paper", yref: vertical ? "paper" : "y",
+                    x: vertical ? 6 : 1, y: vertical ? 1 : 6,
+                    xanchor: vertical ? "left" : "right", yanchor: "bottom", xshift: vertical ? 4 : 0 }],
+  };
+}
+
+// ---------- Visão geral ----------
+function visaoGeral() {
+  const c = DADOS.curso;
+  const nTurmas = DADOS.turmas.length;
+  const blocos = [
+    ["Média geral", num(c.media), `${c.n} alunos avaliados`],
+    ["Desvio padrão", num(c.desvio_padrao), `variância de ${num(c.variancia)}`],
+    ["Aprovação", pct(c.aprovacao_pct), "nota final de 6 ou mais"],
+    ["Turmas", String(nTurmas), `${new Set(DADOS.turmas.map(t => t.disciplina)).size} disciplinas`],
+  ];
+  const el = document.getElementById("blocos");
+  el.replaceChildren(...blocos.map(([titulo, valor, nota]) => {
+    const d = document.createElement("div");
+    d.className = "cartao bloco";
+    [["titulo", titulo], ["valor", valor], ["nota", nota]].forEach(([cls, txt]) => {
+      const p = document.createElement("div"); p.className = cls; p.textContent = txt; d.append(p);
+    });
+    return d;
+  }));
+
+  const f = DADOS.frequencia;
+  Plotly.react("g-histograma", [{
+    type: "bar", x: f.map(l => l.li + 0.5), y: f.map(l => l.fi), width: 0.72,
+    marker: { color: css("--turma-a") },
+    customdata: f.map(l => `${l.li} a ${l.ls}`),
+    hovertemplate: "<b>%{y} alunos</b><br>nota de %{customdata}<extra></extra>",
+  }], layout({
+    xaxis: { range: [0, 10], tickvals: [...Array(11).keys()], title: { text: "Nota final" }, showgrid: false },
+    yaxis: { title: { text: "Alunos" } },
+    margin: { l: 48, r: 12, t: 28, b: 44 },
+    ...linhaAprovacao("x"),
+  }), CONFIG);
+
+  tabela(document.getElementById("t-frequencia"),
+    ["Classe", "fi", "fr", "Fac", "Fr acum."],
+    f.map(l => [`${l.li} ⊢ ${l.ls}`, l.fi, pct(l.fr_pct), l.fac, pct(l.fac_pct)]),
+    ["Total", c.n, "100,0%", "", ""]);
+}
+
+// ---------- Comparação entre turmas ----------
+let disciplina;
+
+function comparacao() {
+  const turmas = DADOS.turmas.filter(t => t.disciplina === disciplina);
+  const alunos = DADOS.alunos.filter(a => a.disciplina === disciplina);
+  const daTurma = t => alunos.filter(a => a.turma === t);
+
+  tabela(document.getElementById("t-turmas"),
+    ["Turma", "Alunos", "Média", "Moda", "Variância", "Desvio padrão", "Mín.", "Máx.", "Aprovação"],
+    turmas.map(t => [
+      chave("Turma " + t.turma, corTurma(t.turma)), t.n, num(t.media),
+      moda(t.moda), num(t.variancia), num(t.desvio_padrao),
+      num(t.minimo), num(t.maximo), pct(t.aprovacao_pct),
+    ]));
+
+  // Boxplot
+  Plotly.react("g-boxplot", turmas.map(t => ({
+    type: "box", name: "Turma " + t.turma, y: daTurma(t.turma).map(final),
+    boxmean: true, boxpoints: "outliers", width: 0.45,
+    marker: { color: corTurma(t.turma), size: 7 },
+    line: { color: corTurma(t.turma), width: 2 },
+    fillcolor: rgba(corTurma(t.turma), 0.14),
+  })), layout({
+    yaxis: { range: [0, 10.4], dtick: 2, title: { text: "Nota final" } },
+    xaxis: { showgrid: false },
+    hovermode: "closest",
+    ...linhaAprovacao("y"),
+    annotations: [],
+  }), CONFIG);
+
+  // Dispersão com reta de tendência (mínimos quadrados) da disciplina
+  const xs = alunos.map(a => a.p1), ys = alunos.map(a => a.p2), n = xs.length;
+  const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
+  const b = xs.reduce((s, v, i) => s + (v - mx) * (ys[i] - my), 0) / xs.reduce((s, v) => s + (v - mx) ** 2, 0);
+  const a0 = my - b * mx;
+  Plotly.react("g-dispersao", [
+    ...turmas.map(t => ({
+      type: "scatter", mode: "markers", name: `Turma ${t.turma} · r = ${num(t.r)}`,
+      x: daTurma(t.turma).map(a => a.p1), y: daTurma(t.turma).map(a => a.p2),
+      marker: { color: corTurma(t.turma), size: 9, opacity: 0.85, line: { color: css("--superficie"), width: 1.5 } },
+      hovertemplate: `<b>P1 %{x:.1f} · P2 %{y:.1f}</b><br>Turma ${t.turma}<extra></extra>`,
+    })),
+    { type: "scatter", mode: "lines", name: "Tendência", x: [0, 10], y: [a0, a0 + b * 10],
+      line: { color: css("--tinta-3"), width: 2 }, hoverinfo: "skip" },
+  ], layout({
+    showlegend: true,
+    legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: css("--tinta-2"), size: 12 } },
+    margin: { l: 48, r: 12, t: 36, b: 44 },
+    xaxis: { range: [0, 10.4], dtick: 2, title: { text: "Nota da P1" } },
+    yaxis: { range: [0, 10.4], dtick: 2, title: { text: "Nota da P2" } },
+    hovermode: "closest",
+  }), CONFIG);
+
+  // Histogramas por turma, mesma escala
+  const contagens = turmas.map(t => {
+    const c = Array(10).fill(0);
+    daTurma(t.turma).forEach(a => c[classe(final(a))]++);
+    return c;
+  });
+  const teto = Math.max(...contagens.flat()) + 1;
+  const caixa = document.getElementById("g-multiplos");
+  caixa.replaceChildren();
+  turmas.forEach((t, i) => {
+    const bloco = document.createElement("div");
+    const graf = document.createElement("div");
+    graf.className = "graf baixo";
+    bloco.append(chave(`Turma ${t.turma} · média ${num(t.media)}`, corTurma(t.turma)), graf);
+    caixa.append(bloco);
+    Plotly.newPlot(graf, [{
+      type: "bar", x: contagens[i].map((_, k) => k + 0.5), y: contagens[i], width: 0.72,
+      marker: { color: corTurma(t.turma) },
+      customdata: contagens[i].map((_, k) => `${k} a ${k + 1}`),
+      hovertemplate: "<b>%{y} alunos</b><br>nota de %{customdata}<extra></extra>",
+    }], layout({
+      margin: { l: 32, r: 8, t: 8, b: 28 },
+      xaxis: { range: [0, 10], tickvals: [0, 2, 4, 6, 8, 10], showgrid: false },
+      yaxis: { range: [0, teto] },
+      ...linhaAprovacao("x"),
+      annotations: [],
+    }), CONFIG);
+  });
+}
+
+function filtro() {
+  const nomes = [...new Set(DADOS.turmas.map(t => t.disciplina))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  disciplina = nomes.includes("Banco de Dados") ? "Banco de Dados" : nomes[0];
+  const el = document.getElementById("filtro");
+  el.replaceChildren(...nomes.map(nome => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = nome;
+    b.setAttribute("aria-pressed", nome === disciplina);
+    b.addEventListener("click", () => {
+      disciplina = nome;
+      el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      comparacao();
+    });
+    return b;
+  }));
+}
+
+function desenhar() { visaoGeral(); comparacao(); }
+
+document.getElementById("semestre").textContent = DADOS.semestre;
+document.getElementById("gerado").textContent = DADOS.gerado_em;
+filtro();
+desenhar();
+// Cores dos gráficos acompanham o tema claro/escuro do sistema
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", desenhar);
+</script>
+</body>
+</html>

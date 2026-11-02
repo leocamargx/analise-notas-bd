@@ -28,13 +28,17 @@ def imprimir(cur, limite=15):
         print(f"... ({len(linhas)} linhas)")
 
 
-def main():
-    db = PASTA / "notas.db"
-    con = sqlite3.connect(db)
+def criar_banco():
+    """Recria notas.db a partir do schema e dos dados e devolve a conexão."""
+    con = sqlite3.connect(PASTA / "notas.db")
     con.execute("PRAGMA foreign_keys = ON")
     for script in ("01_schema.sql", "02_dados.sql"):
         con.executescript((PASTA / script).read_text(encoding="utf-8"))
+    return con
 
+
+def main():
+    con = criar_banco()
     for nome, sql in consultas():
         print(f"\n=== {nome}")
         imprimir(con.execute(sql))

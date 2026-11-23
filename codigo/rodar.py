@@ -2,6 +2,7 @@
 
 Uso:  python rodar.py
 """
+import math
 import sqlite3
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def criar_banco():
     """Recria notas.db a partir do schema e dos dados e devolve a conexão."""
     con = sqlite3.connect(PASTA / "notas.db")
     con.execute("PRAGMA foreign_keys = ON")
+    # Algumas versões do SQLite não trazem SQRT; registramos a função para o script rodar em qualquer uma.
+    con.create_function("SQRT", 1, lambda x: None if x is None else math.sqrt(x))
     for script in ("01_schema.sql", "02_dados.sql"):
         con.executescript((PASTA / script).read_text(encoding="utf-8"))
     return con

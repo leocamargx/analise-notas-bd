@@ -4,7 +4,9 @@ Projeto interdisciplinar (Banco de Dados + Estatística) do curso de Ciência da
 
 Um banco relacional guarda as notas de várias turmas. Consultas SQL calculam as medidas estatísticas, e Python monta um relatório interativo e gráficos estáticos.
 
-**Relatório:** abra `docs/index.html` no navegador. Funciona no computador e no celular, em modo claro e escuro.
+**Relatório e manual:** leia [`RELATORIO.md`](RELATORIO.md) (modelo, consultas, resultados, passo a passo e uso de IA).
+
+**Relatório interativo:** abra `docs/index.html` no navegador. Funciona no computador e no celular, em modo claro e escuro.
 
 ## O que o projeto mostra
 - Média, moda, variância e desvio padrão das notas, por turma e do curso inteiro

@@ -56,6 +56,15 @@ SELECT m.n,
 FROM finais f CROSS JOIN m
 GROUP BY m.n, m.media;
 
+-- name: moda_curso
+-- Nota final mais frequente do curso inteiro (mostra todas em caso de empate)
+WITH finais AS (SELECT (p1 + p2) / 2.0 AS x FROM v_p1_p2),
+contagem AS (SELECT x, COUNT(*) AS freq FROM finais GROUP BY x)
+SELECT x AS moda, freq
+FROM contagem
+WHERE freq = (SELECT MAX(freq) FROM contagem)
+ORDER BY x;
+
 -- name: tabela_frequencia
 -- Frequência absoluta, relativa e acumulada da nota final (curso inteiro)
 -- Classes de 1 ponto, fechadas à esquerda: [0, 1), [1, 2) ... e a última [9, 10] inclui o 10.

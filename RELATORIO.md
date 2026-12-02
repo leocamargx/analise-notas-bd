@@ -16,7 +16,7 @@ Os dados são fictícios, gerados por um script com semente fixa. Cada turma foi
 
 | Item pedido | Onde está |
 |---|---|
-| Média, moda e variância das notas do curso | Consultas `medidas_curso`, `medidas_por_turma`, `moda_por_turma` |
+| Média, moda e variância das notas do curso | Consultas `medidas_curso`, `moda_curso`, `medidas_por_turma`, `moda_por_turma` |
 | Tabela de frequência | Consulta `tabela_frequencia` |
 | Histograma | `graficos/01_histograma_curso.png` e `02_histograma_turmas.png` |
 | Boxplot de uma turma ou de todas as turmas da disciplina | `graficos/03_boxplot_turmas.png` |
@@ -82,6 +82,7 @@ Todas estão em `codigo/03_consultas.sql`. As fórmulas são escritas com `AVG`,
 | `medidas_por_turma` | n, média, variância amostral, desvio padrão, mínimo e máximo por turma |
 | `moda_por_turma` | Nota final mais frequente de cada turma (mostra todas em caso de empate) |
 | `medidas_curso` | Média, variância, desvio padrão e % de aprovação do curso inteiro |
+| `moda_curso` | Nota final mais frequente do curso inteiro |
 | `tabela_frequencia` | Frequência absoluta, relativa e acumulada, em 10 classes de 1 ponto |
 | `comparacao_turmas` | Média de P1, de P2 e final, e % de aprovação por turma |
 | `correlacao_p1_p2` | Coeficiente de correlação de Pearson entre P1 e P2, por turma |
@@ -102,9 +103,11 @@ As classes têm 1 ponto e são fechadas à esquerda: `[0,1)`, `[1,2)`, ... e a �
 
 ### Curso inteiro (229 notas finais)
 
-| Média | Variância | Desvio padrão | Aprovação |
-|---|---|---|---|
-| 6,07 | 2,68 | 1,64 | 59,4% |
+| Média | Moda | Variância | Desvio padrão | Aprovação |
+|---|---|---|---|---|
+| 6,07 | 6,25 (24 alunos) | 2,68 | 1,64 | 59,4% |
+
+Média (6,07) e moda (6,25) ficam próximas, logo acima da nota de aprovação: o aluno típico do curso passa por pouco.
 
 ### Por turma
 
@@ -117,6 +120,20 @@ As classes têm 1 ponto e são fechadas à esquerda: `[0,1)`, `[1,2)`, ... e a �
 | Banco de Dados | C | 32 | 4,96 | 2,78 | 1,67 | 31,3% | 0,800 |
 | Estatística | A | 37 | 6,53 | 1,72 | 1,31 | 73,0% | 0,725 |
 | Estatística | B | 36 | 6,07 | 2,41 | 1,55 | 55,6% | 0,663 |
+
+### Moda por turma (nota final)
+
+| Disciplina | Turma | Moda | Frequência |
+|---|---|---|---|
+| Algoritmos | A | 6,0; 6,25; 6,5 | 4 cada |
+| Algoritmos | B | 7,25 | 5 |
+| Banco de Dados | A | 6,25 | 6 |
+| Banco de Dados | B | 6,5 | 5 |
+| Banco de Dados | C | 3,5; 4,25 | 4 cada |
+| Estatística | A | 6,0; 6,25; 6,5 | 4 cada |
+| Estatística | B | 4,25; 5,75; 6,25; 7,0 | 3 cada |
+
+Várias turmas têm mais de uma moda, e com frequência baixa (3 a 6 alunos). Isso acontece porque a nota final varia de 0,25 em 0,25 e cada turma tem só 28 a 37 alunos. Por isso a moda é a medida menos estável aqui. Um exemplo: em Algoritmos B a moda é 7,25, bem acima da média de 5,54. Para descrever o centro da turma, a média e a mediana (no boxplot) são mais confiáveis.
 
 ### Tabela de frequência (nota final, curso inteiro)
 
@@ -148,7 +165,15 @@ Os dados foram gerados com perfis diferentes por turma, então as diferenças ab
 
 A correlação de Pearson entre P1 e P2 é positiva e forte em todas as turmas (de 0,660 a 0,853). Quem vai bem na 1ª prova tende a ir bem na 2ª. A correlação mais alta está em Banco de Dados A (0,853) e a mais baixa em Banco de Dados B (0,660). Correlação mostra associação, não causa.
 
-## 9. Gráficos
+## 9. Conclusão
+
+- O banco relacional respondeu a todas as perguntas da análise só com SQL. Separar as avaliações em linhas (em vez de colunas P1 e P2) deixou as consultas simples e o modelo pronto para receber mais provas.
+- O curso tem média 6,07 e 59,4% de aprovação. Duas em cada cinco notas finais ficam abaixo de 6.
+- Turmas da mesma disciplina podem ter resultados muito diferentes. Em Algoritmos a aprovação vai de 40,5% (turma B) a 93,3% (turma A). Comparar só a média do curso esconderia essa diferença.
+- A variância mostra o que a média não mostra: a turma com média mais baixa (Algoritmos B) também é a mais desigual, com notas do 1,75 ao 10.
+- A P1 prevê bem a P2 (r entre 0,66 e 0,85). Na prática, a P1 serve de alerta: quem vai mal nela merece acompanhamento antes da P2.
+
+## 10. Gráficos
 
 Gerados por `codigo/graficos.py`, com uma cor fixa por turma e vírgula decimal, na pasta `graficos/`:
 
@@ -160,7 +185,7 @@ Gerados por `codigo/graficos.py`, com uma cor fixa por turma e vírgula decimal,
 
 O relatório interativo está em `docs/index.html`: abre no navegador, no computador ou no celular, em modo claro e escuro, com filtro por disciplina.
 
-## 10. Manual de uso
+## 11. Manual de uso
 
 ### Requisitos
 - Python 3.10 ou mais novo
@@ -212,12 +237,12 @@ O SQL usa só recursos comuns (`AVG`, `SUM`, `COUNT`, `SQRT`, CTE, função de j
 ### Trocar os dados por dados reais
 Basta inserir as linhas reais nas tabelas `curso`, `disciplina`, `professor`, `aluno`, `turma`, `matricula`, `avaliacao` e `nota`, respeitando o esquema. As consultas e os gráficos funcionam sem mudança.
 
-## 11. Limitações
+## 12. Limitações
 
 - Os dados são fictícios; os resultados mostram o método, não a realidade de uma turma.
 - A nota final é média simples de P1 e P2. A coluna `peso` existe em `avaliacao`, mas as consultas não a usam.
 - A moda é calculada sobre a nota final, que tem muitos valores distintos; por isso há empates frequentes e várias modas por turma.
 
-## 12. Uso de ferramentas de IA
+## 13. Uso de ferramentas de IA
 
 Este projeto contou com o apoio do assistente de IA Claude (Anthropic) como ferramenta de desenvolvimento: sugestão de estrutura do banco, escrita e revisão das consultas SQL e dos scripts em Python, geração dos gráficos e do relatório interativo, e redação deste documento. As decisões sobre o escopo, a escolha das medidas e a revisão do resultado foram do autor, que revisou o material e responde por ele.

@@ -74,8 +74,8 @@ def histograma_curso(df):
     fig, ax = plt.subplots(figsize=(8, 4.2))
     barras_frequencia(ax, df["final"], COR_TURMA["A"])
     ax.text(APROVACAO + 0.08, ax.get_ylim()[1], "aprovação", color=TINTA_3, fontsize=9, va="top")
-    ax.set(title=f"Notas finais do curso (média {br(df['final'].mean())}, {len(df)} alunos)",
-           xlabel="Nota final", ylabel="Alunos")
+    ax.set(title=f"Notas finais do curso (média {br(df['final'].mean())}, n = {len(df)})",
+           xlabel="Nota final", ylabel="Frequência")
     salvar(fig, "01_histograma_curso.png")
 
 

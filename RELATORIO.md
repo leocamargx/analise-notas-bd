@@ -70,7 +70,7 @@ O script `codigo/gerar_dados.py` gera `codigo/02_dados.sql` com semente fixa (`r
 | Estatística | A, B |
 | Algoritmos | A, B |
 
-Total: 3 disciplinas, 7 turmas, 229 matrículas e 458 notas (P1 e P2 de cada aluno). A P2 de cada aluno é correlacionada com a P1, para que o diagrama de dispersão faça sentido. Nomes, RAs e notas são fictícios.
+Total: 3 disciplinas, 7 turmas, 229 matrículas e 458 notas (P1 e P2 de cada matrícula). Há 220 alunos cadastrados, dos quais 163 estão matriculados; um mesmo aluno pode cursar mais de uma disciplina, por isso as medidas do curso contam 229 notas finais (uma por matrícula), não 229 alunos. A P2 de cada aluno é correlacionada com a P1, para que o diagrama de dispersão faça sentido. Nomes, RAs e notas são fictícios.
 
 ## 5. Consultas estatísticas
 
@@ -187,7 +187,7 @@ A correlação de Pearson entre P1 e P2 é positiva e forte em todas as turmas (
 - O banco relacional respondeu a todas as perguntas da análise só com SQL. Separar as avaliações em linhas (em vez de colunas P1 e P2) deixou as consultas simples e o modelo pronto para receber mais provas.
 - O curso tem média 6,07 e 59,4% de aprovação. Duas em cada cinco notas finais ficam abaixo de 6.
 - Turmas da mesma disciplina podem ter resultados muito diferentes. Em Algoritmos a aprovação vai de 40,5% (turma B) a 93,3% (turma A). Comparar só a média do curso esconderia essa diferença.
-- A variância mostra o que a média não mostra: a turma com média mais baixa (Algoritmos B) também é a mais desigual, com notas do 1,75 ao 10.
+- A variância mostra o que a média não mostra: Algoritmos B, a turma mais fraca da disciplina, é também a mais desigual do curso (variância 3,44), com notas do 1,75 ao 10. A turma com a menor média do curso é Banco de Dados C (4,96).
 - A P1 prevê bem a P2 (r entre 0,66 e 0,85). Na prática, a P1 serve de alerta: quem vai mal nela merece acompanhamento antes da P2.
 
 ## 10. Gráficos

@@ -9,6 +9,8 @@ import random
 from pathlib import Path
 
 random.seed(2026)
+# Gerador à parte só para trocar sobrenome repetido ("Barbosa Barbosa") sem mexer na sequência das notas
+rng_nomes = random.Random(7)
 
 CURSO = "Ciência da Computação"
 SEMESTRE = "2026.2"
@@ -59,6 +61,10 @@ def main():
             if nome not in usados:
                 usados.add(nome)
                 break
+        partes = nome.split()
+        while partes[2] == partes[1]:
+            partes[2] = rng_nomes.choice(SOBRENOMES)
+        nome = " ".join(partes)
         ra = f"2026{i:04d}"
         alunos.append(i)
         ins(f"INSERT INTO aluno (id, ra, nome) VALUES ({i}, {q(ra)}, {q(nome)});")

@@ -19,7 +19,7 @@ Os dados são fictícios, gerados por um script com semente fixa. Cada turma foi
 | Média, moda e variância das notas do curso | Consultas `medidas_curso`, `moda_curso`, `medidas_por_turma`, `moda_por_turma` |
 | Tabela de frequência | Consulta `tabela_frequencia` |
 | Histograma | `graficos/01_histograma_curso.png` e `02_histograma_turmas.png` |
-| Boxplot de uma turma ou de todas as turmas da disciplina | `graficos/03_boxplot_turmas.png` |
+| Boxplot de uma turma ou de todas as turmas da disciplina | Consulta `quartis_por_turma` e `graficos/03_boxplot_turmas.png` |
 | Comparação entre turmas da mesma disciplina | Consulta `comparacao_turmas` e `graficos/04_comparacao_turmas.png` |
 | Dispersão entre a 1ª e a 2ª prova | Consulta `correlacao_p1_p2` e `graficos/05_dispersao_p1_p2.png` |
 
@@ -84,6 +84,7 @@ Todas estão em `codigo/03_consultas.sql`. As fórmulas são escritas com `AVG`,
 | `medidas_curso` | Média, variância, desvio padrão e % de aprovação do curso inteiro |
 | `moda_curso` | Nota final mais frequente do curso inteiro |
 | `tabela_frequencia` | Frequência absoluta, relativa e acumulada, em 10 classes de 1 ponto |
+| `quartis_por_turma` | 1º quartil, mediana, 3º quartil, amplitude interquartil e limites de outlier por turma (os números do boxplot) |
 | `comparacao_turmas` | Média de P1, de P2 e final, e % de aprovação por turma |
 | `correlacao_p1_p2` | Coeficiente de correlação de Pearson entre P1 e P2, por turma |
 
@@ -93,6 +94,8 @@ Todas estão em `codigo/03_consultas.sql`. As fórmulas são escritas com `AVG`,
 - Variância amostral: `s² = Σ(x − x̄)² / (n − 1)`
 - Desvio padrão: `s = √s²`
 - Moda: valor com maior frequência na turma
+- Quartis: posição `(n − 1)·p` na lista ordenada (p = 0,25, 0,50 e 0,75), com interpolação linear entre os dois vizinhos; a mediana é o quartil de 0,50
+- Amplitude interquartil: `AIQ = Q3 − Q1`; outlier é a nota abaixo de `Q1 − 1,5·AIQ` ou acima de `Q3 + 1,5·AIQ`
 - Correlação de Pearson: `r = (n·Σxy − Σx·Σy) / √[(n·Σx² − (Σx)²)·(n·Σy² − (Σy)²)]`
 
 ### Tabela de frequência
@@ -151,6 +154,20 @@ Várias turmas têm mais de uma moda, e com frequência baixa (3 a 6 alunos). Is
 | [9, 10] | 6 | 2,6 | 229 | 100,0 |
 
 A classe mais frequente é `[6, 7)`, com 27,9% das notas. Cerca de 40% das notas ficam abaixo de 6.
+
+### Quartis por turma (base do boxplot)
+
+| Disciplina | Turma | Q1 | Mediana | Q3 | AIQ | Limites de outlier |
+|---|---|---|---|---|---|---|
+| Algoritmos | A | 6,25 | 6,75 | 7,75 | 1,50 | 4,00 a 10,00 |
+| Algoritmos | B | 4,25 | 5,50 | 7,00 | 2,75 | 0,13 a 11,13 |
+| Banco de Dados | A | 5,75 | 6,50 | 7,75 | 2,00 | 2,75 a 10,75 |
+| Banco de Dados | B | 4,75 | 6,25 | 6,50 | 1,75 | 2,13 a 9,13 |
+| Banco de Dados | C | 3,69 | 4,63 | 6,06 | 2,38 | 0,13 a 9,63 |
+| Estatística | A | 5,75 | 6,50 | 7,50 | 1,75 | 3,13 a 10,13 |
+| Estatística | B | 4,75 | 6,25 | 7,06 | 2,31 | 1,28 a 10,53 |
+
+Os quartis são calculados em SQL e conferem com o boxplot gerado pelo Python. Nenhuma nota fica fora dos limites, então não há outliers. Em Banco de Dados C, até o 3º quartil (6,06) mal passa da nota 6: três em cada quatro alunos ficam perto ou abaixo da aprovação. Em Algoritmos A, a caixa inteira (6,25 a 7,75) está acima de 6.
 
 ## 7. Comparação entre turmas da mesma disciplina
 

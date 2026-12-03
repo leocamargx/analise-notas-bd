@@ -88,6 +88,43 @@ SELECT li, li + 1 AS ls,
 FROM freq
 ORDER BY li;
 
+-- name: quartis_por_turma
+-- Mediana, 1º e 3º quartis e limites de outlier da nota final, por turma: os números do boxplot
+-- Método por interpolação linear (o mesmo do gráfico): posição = (n − 1)·p na lista ordenada.
+-- Ex.: n = 30 → a mediana fica na posição 14,5, entre o 15º e o 16º aluno.
+WITH ordenadas AS (
+    SELECT disciplina, turma, (p1 + p2) / 2.0 AS x,
+           ROW_NUMBER() OVER (PARTITION BY disciplina, turma ORDER BY (p1 + p2) / 2.0) - 1 AS i,
+           COUNT(*)     OVER (PARTITION BY disciplina, turma) AS n
+    FROM v_p1_p2
+),
+posicoes AS (
+    -- piso = maior posição inteira que não passa de pos (sem FLOOR/CAST, que mudam entre bancos)
+    SELECT o.disciplina, o.turma, ps.p, (o.n - 1) * ps.p AS pos, MAX(o.i) AS piso
+    FROM ordenadas o, (SELECT 0.25 AS p UNION ALL SELECT 0.50 UNION ALL SELECT 0.75) ps
+    WHERE o.i <= (o.n - 1) * ps.p
+    GROUP BY o.disciplina, o.turma, o.n, ps.p
+),
+quartis AS (
+    SELECT q.disciplina, q.turma, q.p,
+           a.x + (q.pos - q.piso) * (COALESCE(b.x, a.x) - a.x) AS valor
+    FROM posicoes q
+    JOIN ordenadas a ON a.disciplina = q.disciplina AND a.turma = q.turma AND a.i = q.piso
+    LEFT JOIN ordenadas b ON b.disciplina = q.disciplina AND b.turma = q.turma AND b.i = q.piso + 1
+)
+SELECT disciplina, turma,
+       ROUND(MAX(CASE WHEN p = 0.25 THEN valor END), 2) AS q1,
+       ROUND(MAX(CASE WHEN p = 0.50 THEN valor END), 2) AS mediana,
+       ROUND(MAX(CASE WHEN p = 0.75 THEN valor END), 2) AS q3,
+       ROUND(MAX(CASE WHEN p = 0.75 THEN valor END) - MAX(CASE WHEN p = 0.25 THEN valor END), 2) AS amplitude_iq,
+       ROUND(MAX(CASE WHEN p = 0.25 THEN valor END)
+             - 1.5 * (MAX(CASE WHEN p = 0.75 THEN valor END) - MAX(CASE WHEN p = 0.25 THEN valor END)), 2) AS limite_inferior,
+       ROUND(MAX(CASE WHEN p = 0.75 THEN valor END)
+             + 1.5 * (MAX(CASE WHEN p = 0.75 THEN valor END) - MAX(CASE WHEN p = 0.25 THEN valor END)), 2) AS limite_superior
+FROM quartis
+GROUP BY disciplina, turma
+ORDER BY disciplina, turma;
+
 -- name: comparacao_turmas
 -- Comparação entre turmas da mesma disciplina: média de cada prova e aprovação (nota final >= 6)
 SELECT disciplina, turma, COUNT(*) AS n,

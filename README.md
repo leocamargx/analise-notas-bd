@@ -11,6 +11,7 @@ Um banco relacional guarda as notas de várias turmas. Consultas SQL calculam as
 ## O que o projeto mostra
 - Média, moda, variância e desvio padrão das notas, por turma e do curso inteiro
 - Tabela de frequência (absoluta, relativa e acumulada) por faixa de nota
+- Quartis e mediana por turma em SQL (a base do boxplot)
 - Histograma, boxplot por turma e comparação entre turmas da mesma disciplina
 - Diagrama de dispersão entre a 1ª e a 2ª prova, com a correlação de Pearson
 
